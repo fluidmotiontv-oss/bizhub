@@ -1,0 +1,6 @@
+{
+  "name": "Port Waikato Community & Business Hub",
+  "description": "Local community board, mobile business locator, artisan directory, and town services triage for Port Waikato.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
