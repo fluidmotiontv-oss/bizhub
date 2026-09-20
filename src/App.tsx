@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Sparkles, Coffee, Palette, Wrench, Megaphone, Heart, 
-  Layers, MapPin, AlertCircle, PlusCircle, RefreshCw, CheckCircle2 
+  Layers, MapPin, AlertCircle, PlusCircle, RefreshCw, CheckCircle2,
+  Wifi, Upload, ShieldCheck, ArrowRight
 } from 'lucide-react';
 import { INITIAL_LISTINGS } from './data/initialListings';
-import { BusinessListing, Category, NewListingFormData, ClaimReportFormData } from './types';
+import { BusinessListing, Category, NewListingFormData, ClaimReportFormData, SovereignMeshNode } from './types';
 
 // Components
 import { HeaderHero } from './components/HeaderHero';
@@ -17,6 +18,8 @@ import { AdSubmissionModal } from './components/AdSubmissionModal';
 import { ClaimReportModal } from './components/ClaimReportModal';
 import { ListingDetailModal } from './components/ListingDetailModal';
 import { TriageAdminPanel } from './components/TriageAdminPanel';
+import { SovereignIspPortal } from './components/SovereignIspPortal';
+import { OwnerInfoReplacerModal } from './components/OwnerInfoReplacerModal';
 import { Footer } from './components/Footer';
 
 const STORAGE_KEY_LISTINGS = 'pw_hub_listings_v1';
@@ -55,6 +58,9 @@ export default function App() {
   // Modal States
   const [isTideModalOpen, setIsTideModalOpen] = useState(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
+  const [isSovereignIspOpen, setIsSovereignIspOpen] = useState(false);
+  const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
+  const [replaceTargetListing, setReplaceTargetListing] = useState<BusinessListing | null>(null);
   const [detailListing, setDetailListing] = useState<BusinessListing | null>(null);
   const [claimReportListing, setClaimReportListing] = useState<{ listing: BusinessListing; action: 'claim' | 'report' } | null>(null);
 
@@ -93,6 +99,24 @@ export default function App() {
     });
   };
 
+  // Open Replace Modal for a listing
+  const handleOpenReplaceModal = (listing: BusinessListing) => {
+    setReplaceTargetListing(listing);
+    setIsReplaceModalOpen(true);
+  };
+
+  // Owner replace saved handler
+  const handleSaveReplaceListing = (updatedListing: BusinessListing) => {
+    setListings((prev) =>
+      prev.map((item) => (item.id === updatedListing.id ? updatedListing : item))
+    );
+    // Also update detail modal if it's currently open
+    if (detailListing && detailListing.id === updatedListing.id) {
+      setDetailListing(updatedListing);
+    }
+    showToast(`Placeholder details replaced! "${updatedListing.title}" is now verified.`);
+  };
+
   // New Ad Submission logic
   const handleAddNewListing = (formData: NewListingFormData) => {
     const newListing: BusinessListing = {
@@ -112,7 +136,8 @@ export default function App() {
       imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80',
       badgeTag: 'New Submission',
       triageStatus: 'pending_review',
-      verifiedOwner: false,
+      verifiedOwner: true,
+      isPlaceholder: false,
       createdAt: new Date().toISOString().split('T')[0],
       reportsCount: 0
     };
@@ -157,6 +182,11 @@ export default function App() {
   // Filter notices
   const communityNotices = useMemo(() => {
     return listings.filter((l) => l.category === 'Community Notice');
+  }, [listings]);
+
+  // Count placeholder listings waiting for owner upload
+  const placeholderCount = useMemo(() => {
+    return listings.filter((l) => l.isPlaceholder).length;
   }, [listings]);
 
   // Filtered and Sorted Listings for "The Local Board"
@@ -233,6 +263,11 @@ export default function App() {
       <HeaderHero
         onOpenTideModal={() => setIsTideModalOpen(true)}
         onOpenSubmitModal={() => setIsSubmitModalOpen(true)}
+        onOpenSovereignIsp={() => setIsSovereignIspOpen(true)}
+        onOpenOwnerPortal={() => {
+          const firstPlaceholder = listings.find((l) => l.isPlaceholder) || listings[0];
+          handleOpenReplaceModal(firstPlaceholder);
+        }}
         isOpenTodayFilter={isOpenTodayOnly}
         onToggleOpenToday={() => setIsOpenTodayOnly(!isOpenTodayOnly)}
         pendingCount={pendingCount}
@@ -263,8 +298,46 @@ export default function App() {
       />
 
       {/* Main Content Feed Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
+        {/* Owner Onboarding & Info Replace Callout Banner */}
+        {placeholderCount > 0 && (
+          <div className="bg-gradient-to-r from-teal-950 via-slate-900 to-slate-950 text-white p-4 sm:p-5 rounded-2xl border border-teal-500/40 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="p-3 bg-teal-500 text-slate-950 rounded-2xl shadow-lg shrink-0">
+                <Upload className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest bg-teal-900/80 text-teal-300 px-2 py-0.5 rounded border border-teal-700">
+                    Business Owner Portal
+                  </span>
+                  <span className="text-xs text-amber-300 font-bold">
+                    {placeholderCount} placeholder listing{placeholderCount > 1 ? 's' : ''} available to claim
+                  </span>
+                </div>
+                <h3 className="text-sm sm:text-base font-bold font-serif text-white mt-1">
+                  Are you a Port Waikato business owner, food truck, or artisan?
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Upload your real shop photos, update live operating hours, provide your direct WhatsApp, and host a Sovereign ISP WiFi node.
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                const target = listings.find((l) => l.isPlaceholder) || listings[0];
+                handleOpenReplaceModal(target);
+              }}
+              className="px-4 py-2.5 bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md shrink-0 flex items-center justify-center gap-1.5 active:scale-95"
+            >
+              <span>Replace Info & Upload Photos</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* Saved Favorites Shortcut Bar if any favorites exist */}
         {favorites.length > 0 && (
           <div className="bg-white p-3.5 rounded-2xl border border-rose-200/80 shadow-xs flex items-center justify-between gap-3">
@@ -317,13 +390,23 @@ export default function App() {
               </div>
 
               {/* Quick Submit CTA inline */}
-              <button
-                onClick={() => setIsSubmitModalOpen(true)}
-                className="text-xs font-bold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 px-3.5 py-2 rounded-xl border border-teal-200 transition-colors flex items-center gap-1.5 self-start sm:self-auto"
-              >
-                <PlusCircle className="w-4 h-4 text-teal-600" />
-                <span>Submit Local Ad / Listing</span>
-              </button>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <button
+                  onClick={() => setIsSovereignIspOpen(true)}
+                  className="text-xs font-bold text-teal-900 bg-teal-50 hover:bg-teal-100 px-3.5 py-2 rounded-xl border border-teal-200 transition-colors flex items-center gap-1.5"
+                >
+                  <Wifi className="w-3.5 h-3.5 text-teal-700" />
+                  <span>Sovereign ISP</span>
+                </button>
+
+                <button
+                  onClick={() => setIsSubmitModalOpen(true)}
+                  className="text-xs font-bold text-slate-950 bg-teal-400 hover:bg-teal-300 px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5 shadow-sm"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  <span>+ Submit Ad</span>
+                </button>
+              </div>
             </div>
 
             {/* Listings Grid or List */}
@@ -341,6 +424,7 @@ export default function App() {
                     listing={listing}
                     onSelect={(l) => setDetailListing(l)}
                     onClaimOrReport={(l, type) => setClaimReportListing({ listing: l, action: type })}
+                    onReplaceInfo={handleOpenReplaceModal}
                     isFavorite={favorites.includes(listing.id)}
                     onToggleFavorite={handleToggleFavorite}
                     viewMode={viewMode}
@@ -418,6 +502,7 @@ export default function App() {
         isOpen={!!detailListing}
         onClose={() => setDetailListing(null)}
         onClaimOrReport={(l, type) => setClaimReportListing({ listing: l, action: type })}
+        onReplaceInfo={handleOpenReplaceModal}
         isFavorite={detailListing ? favorites.includes(detailListing.id) : false}
         onToggleFavorite={handleToggleFavorite}
         onJumpToMap={handleJumpToMap}
@@ -429,6 +514,26 @@ export default function App() {
         onClose={() => setClaimReportListing(null)}
         initialAction={claimReportListing?.action || 'claim'}
         onSubmitClaimReport={handleSubmitClaimReport}
+      />
+
+      {/* Sovereign ISP Mesh Portal */}
+      <SovereignIspPortal
+        isOpen={isSovereignIspOpen}
+        onClose={() => setIsSovereignIspOpen(false)}
+        onHostNewNode={(newNode) => {
+          showToast(`Sovereign ISP node "${newNode.name}" added to live mesh!`);
+        }}
+      />
+
+      {/* Owner Info Replacer Modal */}
+      <OwnerInfoReplacerModal
+        listing={replaceTargetListing}
+        isOpen={isReplaceModalOpen}
+        onClose={() => {
+          setIsReplaceModalOpen(false);
+          setReplaceTargetListing(null);
+        }}
+        onSaveReplace={handleSaveReplaceListing}
       />
 
     </div>

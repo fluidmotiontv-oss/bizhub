@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { 
   X, MapPin, Clock, Phone, Mail, Globe, MessageSquare, 
-  ShieldCheck, Heart, Share2, Check, Flag, Calendar, User, Sparkles 
+  ShieldCheck, Heart, Share2, Check, Flag, Calendar, User, Sparkles,
+  Upload, Wifi
 } from 'lucide-react';
 import { BusinessListing } from '../types';
 
@@ -10,6 +11,7 @@ interface ListingDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onClaimOrReport: (listing: BusinessListing, type: 'claim' | 'report') => void;
+  onReplaceInfo?: (listing: BusinessListing) => void;
   isFavorite: boolean;
   onToggleFavorite: (id: string) => void;
   onJumpToMap: (spotName: string) => void;
@@ -20,6 +22,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   isOpen,
   onClose,
   onClaimOrReport,
+  onReplaceInfo,
   isFavorite,
   onToggleFavorite,
   onJumpToMap,
@@ -67,6 +70,11 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 Open Today
               </span>
             )}
+            {listing.sovereignIspNodeHosted && (
+              <span className="text-xs font-bold text-teal-200 bg-teal-950/90 border border-teal-700/80 px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1">
+                <Wifi className="w-3.5 h-3.5 text-teal-400" /> Sovereign Mesh
+              </span>
+            )}
           </div>
 
           {/* Title Banner */}
@@ -83,6 +91,25 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
         {/* Modal Body */}
         <div className="p-6 space-y-6 max-h-[60vh] overflow-y-auto bg-slate-50">
           
+          {/* Owner Quick Replace Notice Banner */}
+          {listing.isPlaceholder && onReplaceInfo && (
+            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-3">
+              <div className="text-xs text-amber-900">
+                <span className="font-bold">Are you the owner of this business?</span>
+                <p className="text-amber-800 text-[11px] mt-0.5">
+                  Replace these placeholder details and upload your official photos in 60 seconds.
+                </p>
+              </div>
+              <button
+                onClick={() => { onClose(); onReplaceInfo(listing); }}
+                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg transition-colors shrink-0 flex items-center gap-1"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Replace Info</span>
+              </button>
+            </div>
+          )}
+
           {/* Quick Info Bar */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-xs flex items-start gap-3">
@@ -118,6 +145,22 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               {listing.description}
             </p>
           </div>
+
+          {/* Sovereign Mesh Info if Hosted */}
+          {listing.sovereignIspNodeHosted && (
+            <div className="p-4 bg-teal-950/10 border border-teal-500/30 rounded-xl flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5">
+                <Wifi className="w-5 h-5 text-teal-600" />
+                <div>
+                  <p className="font-bold text-slate-900">Sovereign ISP Community Mesh Node</p>
+                  <p className="text-slate-600 text-[11px]">Provides free local community WiFi: <code className="text-teal-700 font-mono">{listing.sovereignIspSsid || 'SovereignISP_Free'}</code></p>
+                </div>
+              </div>
+              <span className="text-[10px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded font-bold">
+                Mesh Relay Active
+              </span>
+            </div>
+          )}
 
           {/* Contact Action Grid */}
           <div className="space-y-2">
@@ -195,13 +238,25 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
             </button>
           </div>
 
-          <button
-            onClick={() => { onClose(); onClaimOrReport(listing, 'claim'); }}
-            className="px-4 py-2 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition-colors flex items-center gap-1.5"
-          >
-            <Flag className="w-3.5 h-3.5 text-slate-500" />
-            <span>Claim or Request Edit</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {onReplaceInfo && (
+              <button
+                onClick={() => { onClose(); onReplaceInfo(listing); }}
+                className="px-4 py-2 text-xs font-bold text-teal-950 bg-teal-400 hover:bg-teal-300 rounded-xl transition-colors flex items-center gap-1.5 shadow-sm"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Replace / Edit Info</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => { onClose(); onClaimOrReport(listing, 'claim'); }}
+              className="px-4 py-2 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition-colors flex items-center gap-1.5"
+            >
+              <Flag className="w-3.5 h-3.5 text-slate-500" />
+              <span>Claim</span>
+            </button>
+          </div>
         </div>
 
       </div>

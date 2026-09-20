@@ -1,6 +1,6 @@
 {
   "name": "Port Waikato Community & Business Hub",
-  "description": "Local community board, mobile business locator, artisan directory, and town services triage for Port Waikato.",
-  "requestFramePermissions": [],
+  "description": "Local community board, mobile business locator, artisan directory, and town services triage for Port Waikato with embedded Sovereign ISP mesh network.",
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
